@@ -1,0 +1,234 @@
+/* Scrum Board — Tema Red Deadline Resolution */
+
+.sb-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px;
+}
+
+.sb-sprint-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.sb-sprint-step {
+  background: #17120f;
+  border: 3px solid #5c431c;
+  padding: 8px 10px;
+  text-align: center;
+  box-shadow: 3px 3px 0 #050403;
+}
+
+.sb-sprint-step strong {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  color: #b8a790;
+  margin-bottom: 4px;
+}
+
+.sb-sprint-step span {
+  font-size: 18px;
+  color: #8c7a66;
+}
+
+.sb-sprint-step.active {
+  background: #2d1210;
+  border-color: #dc2626;
+  box-shadow: inset 0 0 0 2px #b91c1c, 3px 3px 0 #050403;
+}
+
+.sb-sprint-step.active strong {
+  color: #fecaca;
+}
+
+.sb-sprint-step.active span {
+  color: #e5be73;
+}
+
+.sb-sprint-step.done {
+  background: #241b12;
+  border-color: #c89d54;
+}
+
+.sb-sprint-step.done strong {
+  color: #e5be73;
+}
+
+.sb-sprint-step.done span {
+  color: #f3eadb;
+}
+
+.sb-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.sb-col {
+  background: #140f0c;
+  border: 3px solid #5c431c;
+  box-shadow: 4px 4px 0 #050403;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sb-col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 10px;
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  border-bottom: 3px solid #050403;
+}
+
+.sb-col-backlog .sb-col-header {
+  background: #221a15;
+  color: #b8a790;
+}
+
+.sb-col-todo .sb-col-header {
+  background: #3a2a14;
+  color: #e5be73;
+}
+
+.sb-col-doing .sb-col-header {
+  background: #7f1d1d;
+  color: #fff;
+}
+
+.sb-col-done .sb-col-header {
+  background: #6e4e1e;
+  color: #f3eadb;
+}
+
+.sb-col-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.sb-postit {
+  background: #1e1713;
+  border: 3px solid #8c672b;
+  box-shadow: 3px 3px 0 #050403;
+  padding: 10px;
+  color: #f3eadb;
+}
+
+.sb-postit.backlog {
+  border-color: #5c431c;
+  opacity: 0.85;
+}
+
+.sb-postit.todo {
+  border-color: #c89d54;
+  background: #261d14;
+}
+
+.sb-postit.doing {
+  border-color: #dc2626;
+  background: #2c1412;
+}
+
+.sb-postit.done {
+  border-color: #c89d54;
+  background: #211a11;
+}
+
+.sb-postit.moving {
+  animation: stepFade 0.25s steps(4);
+}
+
+.sb-postit-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sb-postit-avatar {
+  width: 48px;
+  height: 48px;
+  background: #100c0a;
+  border: 2px solid #5c431c;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.sb-postit-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sb-postit-role {
+  font-family: var(--font-pixel);
+  font-size: 0.48rem;
+  color: #e5be73;
+}
+
+.sb-postit-name {
+  font-size: 18px;
+  color: #f3eadb;
+}
+
+.sb-postit-title {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  line-height: 1.45;
+  color: #e5be73;
+  margin-bottom: 6px;
+}
+
+.sb-postit-msg {
+  font-size: 18px;
+  color: #b8a790;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+
+.sb-badge-move,
+.sb-badge-done {
+  display: inline-block;
+  font-family: var(--font-pixel);
+  font-size: 0.48rem;
+  padding: 4px 6px;
+  border: 2px solid #050403;
+}
+
+.sb-badge-move {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.sb-badge-done {
+  background: #c89d54;
+  color: #120c06;
+}
+
+.sb-empty {
+  text-align: center;
+  padding: 22px 8px;
+  color: #7c6b58;
+  font-size: 18px;
+  border: 2px dashed #3d2e18;
+}
+
+@media (max-width: 960px) {
+  .sb-sprint-track {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sb-columns {
+    grid-template-columns: 1fr;
+  }
+}
