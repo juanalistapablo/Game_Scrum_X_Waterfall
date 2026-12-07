@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="scrum_board.css" />
+  <link rel="stylesheet" href="briefing_scene.css" />
+  <link rel="stylesheet" href="methodology_scene.css" />
 </head>
 <body>
   <div id="app">
@@ -32,158 +34,121 @@
           <button type="button" id="btn-enter-game" class="btn-primary btn-hero">
             ► INICIAR O JOGO
           </button>
+          <div class="hero-secondary-actions">
+            <button type="button" id="btn-play-fixed" class="btn-ghost btn-hero-sub">
+              CASES FIXOS (VITAPULSE / AEROSHIELD)
+            </button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== PÁGINA 2: BRIEFING COM O CLIENTE / STAKEHOLDER ==================== -->
+    <!-- ==================== PÁGINA 2: BRIEFING SOBRE O HERO DO ESCRITÓRIO ==================== -->
     <section id="screen-briefing" class="screen">
-      <div class="briefing-layout">
-        <header class="page-top-bar pixel-box">
-          <div>
+      <div class="briefing-stage-scene">
+        <!-- Barra superior dentro da moldura da imagem -->
+        <header class="briefing-hud-top">
+          <div class="briefing-hud-left">
             <span class="step-pill">ETAPA 1 DE 2 • NOVO CONTRATO</span>
             <h2>REUNIÃO DE BRIEFING COM O CLIENTE</h2>
           </div>
-          <button type="button" id="btn-briefing-back" class="btn-ghost">INÍCIO</button>
+          <div class="briefing-hud-actions">
+            <button type="button" id="btn-switch-fixed" class="btn-ghost hidden">TROCAR CASE FIXO</button>
+            <button type="button" id="btn-briefing-back" class="btn-ghost">INÍCIO</button>
+          </div>
         </header>
 
-        <div class="briefing-grid">
-          <!-- Palco do Cliente / Stakeholder -->
-          <section class="stage-card pixel-box">
-            <div class="office-scene stakeholder-scene">
-              <div class="office-window">
-                <div class="window-sky">
-                  <div class="px-cloud c1"></div>
-                  <div class="px-cloud c2"></div>
-                </div>
-                <div class="window-frame"></div>
-              </div>
+        <!-- Stakeholder animado em loop (2 frames) no canto esquerdo -->
+        <div class="stakeholder-actor-layer" id="stakeholder-slot"></div>
 
-              <div class="office-board">
-                <div class="board-title">CONTRATO</div>
-                <div class="board-cards">
-                  <span></span><span></span><span></span>
-                </div>
-              </div>
-
-              <div class="speech-bubble">
-                <div class="speech-speaker">
-                  <span class="char-tag">[CLIENTE / STAKEHOLDER]</span>
-                  <strong>Roberto Viana</strong>
-                  <span class="char-role">• Diretor Contratante</span>
-                </div>
-                <p id="stakeholder-intro-speech">
-                  "Olá! Precisamos da sua liderança para tirar este projeto do papel. Leia o briefing ao lado e aceite o contrato para começarmos."
-                </p>
-              </div>
-
-              <div class="character-slot" id="stakeholder-slot"></div>
-
-              <div class="office-desk">
-                <div class="desk-laptop"></div>
-                <div class="desk-mug"></div>
-              </div>
+        <!-- Balão de fala / Pergaminho à direita com fala + métricas + briefing completo -->
+        <div class="parchment-overlay">
+          <div class="parchment-head">
+            <div class="parchment-speaker">
+              <span class="parchment-speaker-tag">[STAKEHOLDER]</span>
+              <span class="parchment-speaker-name">Roberto Viana • Diretor Contratante</span>
             </div>
-          </section>
+            <span id="briefing-ai-tag" class="parchment-ai-pill">★ CASE IA</span>
+          </div>
 
-          <!-- Briefing completo gerado pela IA -->
-          <section class="decision-card pixel-box briefing-card">
-            <div>
-              <div id="briefing-ai-tag" class="case-ai-tag">★ CASE CRIADO PELA IA</div>
-              <h3 id="briefing-case-name" class="briefing-title">Carregando projeto...</h3>
-              <p id="briefing-case-sub" class="briefing-sub"></p>
+          <div class="parchment-body">
+            <h3 id="briefing-case-name" class="parchment-case-title">Carregando projeto...</h3>
+            <p id="briefing-case-sub" class="parchment-case-sub"></p>
 
-              <div class="briefing-metrics-row">
-                <div class="brief-metric">
-                  <span>ORÇAMENTO DISPONÍVEL</span>
-                  <strong id="briefing-budget">R$ 0</strong>
-                </div>
-                <div class="brief-metric">
-                  <span>PRAZO CONTRATUAL</span>
-                  <strong id="briefing-deadline">0 semanas</strong>
-                </div>
+            <div class="parchment-metrics">
+              <div class="parchment-metric-box">
+                <span>ORÇAMENTO DISPONÍVEL</span>
+                <strong id="briefing-budget">R$ 0</strong>
               </div>
-
-              <div class="brief-box">
-                <h4>► BRIEFING COMPLETO DO PROJETO</h4>
-                <p id="briefing-description"></p>
+              <div class="parchment-metric-box">
+                <span>PRAZO CONTRATUAL</span>
+                <strong id="briefing-deadline">0 semanas</strong>
               </div>
             </div>
 
-            <div class="briefing-actions">
-              <button type="button" id="btn-accept-project" class="btn-primary btn-large">
-                ► ACEITAR PROJETO
-              </button>
-            </div>
-          </section>
+            <p id="stakeholder-intro-speech" class="parchment-intro-line"></p>
+            <p id="briefing-description" class="parchment-speech-text"></p>
+          </div>
         </div>
+
+        <!-- Botão clicável encaixado na placa vermelha da parte inferior -->
+        <button type="button" id="btn-accept-project" class="btn-accept-plate">
+          ► ACEITAR PROJETO
+        </button>
       </div>
     </section>
 
-    <!-- ==================== PÁGINA 3: ESCOLHA DA METODOLOGIA ==================== -->
+    <!-- ==================== PÁGINA 3: ESCOLHA DA METODOLOGIA (HERO INTERATIVO) ==================== -->
     <section id="screen-methodology" class="screen">
-      <div class="method-page-wrap">
-        <header class="page-top-bar pixel-box">
-          <div>
-            <span class="step-pill">ETAPA 2 DE 2 • ESTRATÉGIA DE GESTÃO</span>
-            <h2>ESCOLHA A METODOLOGIA DO PROJETO</h2>
-          </div>
-          <button type="button" id="btn-method-back" class="btn-ghost">VOLTAR AO BRIEFING</button>
-        </header>
+      <div class="methodology-stage-scene">
+        <!-- Botão clicável sobre "VOLTAR AO BRIEFING" -->
+        <button
+          type="button"
+          id="btn-method-back"
+          class="method-back-hotspot"
+          aria-label="Voltar ao briefing"
+        >
+          <span class="sr-only">VOLTAR AO BRIEFING</span>
+        </button>
 
-        <div class="method-page-card pixel-box">
-          <div class="accepted-summary">
-            <span class="accepted-label">PROJETO ACEITO:</span>
-            <strong id="method-case-name">Nome do Projeto</strong>
-            <span id="method-case-meta" class="accepted-meta"></span>
-          </div>
-
-          <p class="method-prompt">
-            Com base no briefing apresentado pelo cliente, qual metodologia você vai adotar para gerenciar este software?
-          </p>
-
-          <div class="methodology-grid large-method-grid">
-            <button type="button" class="method-card pixel-btn-card" data-method="SCRUM" id="btn-method-scrum">
-              <div class="method-icon scrum-icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" width="52" height="52" shape-rendering="crispEdges">
-                  <rect x="4" y="2" width="8" height="2" fill="currentColor"/>
-                  <rect x="12" y="4" width="2" height="8" fill="currentColor"/>
-                  <rect x="4" y="12" width="8" height="2" fill="currentColor"/>
-                  <rect x="2" y="4" width="2" height="5" fill="currentColor"/>
-                  <rect x="10" y="1" width="2" height="2" fill="currentColor"/>
-                  <rect x="10" y="4" width="2" height="2" fill="currentColor"/>
-                  <rect x="6" y="6" width="4" height="4" fill="currentColor" opacity="0.35"/>
-                </svg>
-              </div>
-              <div class="method-info">
-                <h3>SCRUM (SPRINT)</h3>
-                <p>Entregas iterativas em Sprints curtas, Scrum Board visual, backlog adaptável e validação frequente com o cliente.</p>
-              </div>
-            </button>
-
-            <button type="button" class="method-card pixel-btn-card" data-method="WATERFALL" id="btn-method-waterfall">
-              <div class="method-icon waterfall-icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" width="52" height="52" shape-rendering="crispEdges">
-                  <rect x="1" y="2" width="5" height="3" fill="currentColor"/>
-                  <rect x="5" y="6" width="5" height="3" fill="currentColor"/>
-                  <rect x="9" y="10" width="6" height="3" fill="currentColor"/>
-                  <rect x="6" y="3" width="2" height="1" fill="#e5c07b"/>
-                  <rect x="7" y="4" width="1" height="2" fill="#e5c07b"/>
-                  <rect x="10" y="7" width="2" height="1" fill="#e5c07b"/>
-                  <rect x="11" y="8" width="1" height="2" fill="#e5c07b"/>
-                </svg>
-              </div>
-              <div class="method-info">
-                <h3>WATERFALL (CASCATA)</h3>
-                <p>Fases sequenciais em cascata (Requisitos &rarr; Projeto &rarr; Implementação &rarr; Teste &rarr; Implantação &rarr; Manutenção), ideal para escopo rígido e auditorias.</p>
-              </div>
-            </button>
-          </div>
-
-          <button type="button" id="btn-start-game" class="btn-primary btn-large" disabled>
-            ► COMEÇAR PROJETO COM ESTA METODOLOGIA
-          </button>
+        <!-- Nome e metadados do projeto dentro da barra "PROJETO ACEITO:" -->
+        <div class="method-accepted-overlay">
+          <strong id="method-case-name">Nome do Projeto</strong>
+          <span id="method-case-meta" class="accepted-meta"></span>
         </div>
+
+        <!-- Card clicável SCRUM (SPRINT) -->
+        <button
+          type="button"
+          class="method-card"
+          data-method="SCRUM"
+          id="btn-method-scrum"
+          aria-label="Selecionar Scrum (Sprint)"
+        >
+          <span class="sr-only">SCRUM (SPRINT)</span>
+        </button>
+
+        <!-- Card clicável WATERFALL (CASCATA) -->
+        <button
+          type="button"
+          class="method-card"
+          data-method="WATERFALL"
+          id="btn-method-waterfall"
+          aria-label="Selecionar Waterfall (Cascata)"
+        >
+          <span class="sr-only">WATERFALL (CASCATA)</span>
+        </button>
+
+        <!-- Botão clicável sobre "COMEÇAR PROJETO COM ESTA METODOLOGIA" -->
+        <button
+          type="button"
+          id="btn-start-game"
+          class="method-start-hotspot"
+          aria-label="Começar projeto com esta metodologia"
+          disabled
+        >
+          <span class="sr-only">COMEÇAR PROJETO COM ESTA METODOLOGIA</span>
+        </button>
       </div>
     </section>
 
@@ -397,6 +362,7 @@
     </section>
   </div>
 
+  <script src="sprite_animator.js"></script>
   <script src="scrum_board.js"></script>
   <script src="app.js"></script>
 </body>

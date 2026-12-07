@@ -1,8 +1,7 @@
 """Servidor Web local em Python puro integrando a interface Pixel 2D ao LangGraph + IA.
 
-Se OPENAI_API_KEY estiver configurada no `.env` (e `requirements.txt` instalado),
-ativa automaticamente o `AIScenarioProvider` (LangGraph + árvore de engenharia de prompt).
-Caso contrário, inicia em modo offline (árvore estática) sem quebrar o jogo.
+Suporta jogar tanto com IA (LangGraph + árvore de engenharia de prompt) quanto
+com os Cases Fixos (árvore estática offline) na mesma sessão.
 """
 
 from __future__ import annotations
@@ -10,12 +9,13 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import sys
 import threading
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urlparse
 
 from game.characters import CHARACTERS
@@ -27,7 +27,7 @@ from game.metrics import (
     NEGOTIATION_SATISFACTION_COST,
 )
 from game.models import DecisionNode, GameStatus, Methodology, MetricImpact, ProjectMetrics
-from game.providers.ai_provider import AIScenarioProvider, is_ai_environment_ready
+from game.providers.ai_provider import AIScenarioProvider
 from game.providers.static_provider import StaticDecisionTreeProvider
 
 
@@ -49,6 +49,27 @@ SCRUM_STAGES = [
     {"index": 3, "id": "sprint_3", "label": "Sprint 3", "subtitle": "Hardening & Escala"},
     {"index": 4, "id": "release", "label": "Release", "subtitle": "Entrega em Produção"},
 ]
+
+
+def check_ai_diagnostics() -> Tuple[bool, str]:
+    """Diagnostica exatamente por que a IA está ativa ou desativada."""
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env", override=True)
+    except ImportError:
+        return False, "Pacote 'python-dotenv' não instalado neste Python (use .venv\\Scripts\\python.exe web_server.py)."
+
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key or "cole_sua" in api_key.lower():
+        return False, "OPENAI_API_KEY não configurada no arquivo .env."
+
+    for pkg in ("langchain_openai", "langgraph"):
+        try:
+            __import__(pkg)
+        except ImportError:
+            return False, f"Pacote '{pkg}' não instalado neste Python ({sys.executable}). Rode com a .venv!"
+
+    return True, f"IA LANGGRAPH ATIVA (modelo: {os.getenv('OPENAI_MODEL', 'gpt-4o-mini')})"
 
 
 def _serialize_metrics(m: ProjectMetrics) -> Dict[str, Any]:
@@ -143,27 +164,36 @@ def _infer_mood(impact: MetricImpact, explicit_mood: str) -> str:
 
 
 class GameSessionStore:
-    """Gerencia a sessão ativa do GameEngine com suporte a IA (LangGraph) ou modo estático."""
+    """Mantém ambos os provedores (IA LangGraph + Árvore Fixa) prontos para uso na mesma sessão."""
 
     def __init__(self, provider: Optional[Any] = None) -> None:
         self._lock = threading.Lock()
-        self.ai_ready = is_ai_environment_ready()
+        self.static_provider = StaticDecisionTreeProvider()
+        self.ai_ready, self.ai_diagnostic = check_ai_diagnostics()
+
         if provider is not None:
+            self.ai_provider = provider if isinstance(provider, AIScenarioProvider) else None
             self.provider = provider
             self.ai_mode = isinstance(provider, AIScenarioProvider)
         elif self.ai_ready:
-            self.provider = AIScenarioProvider()
+            self.ai_provider = AIScenarioProvider()
+            self.provider = self.ai_provider
             self.ai_mode = True
         else:
-            self.provider = StaticDecisionTreeProvider()
+            self.ai_provider = None
+            self.provider = self.static_provider
             self.ai_mode = False
 
         self.engine = GameEngine(provider=self.provider)
         self.last_event: Optional[Dict[str, Any]] = None
 
+    def _all_cases(self):
+        source = self.ai_provider if self.ai_provider is not None else self.static_provider
+        return source.list_cases()
+
     def get_cases_payload(self) -> Dict[str, Any]:
         cases = []
-        for c in self.engine.list_cases():
+        for c in self._all_cases():
             cases.append(
                 {
                     "id": c.id,
@@ -178,7 +208,8 @@ class GameSessionStore:
             "cases": cases,
             "ai_mode": self.ai_mode,
             "ai_ready": self.ai_ready,
-            "ai_model": getattr(self.provider, "model_name", None),
+            "ai_diagnostic": self.ai_diagnostic,
+            "ai_model": getattr(self.ai_provider, "model_name", None),
             "characters": [
                 {
                     "id": ch.id,
@@ -201,12 +232,10 @@ class GameSessionStore:
         self, target_ideal: Optional[str] = None, theme_hint: str = ""
     ) -> Dict[str, Any]:
         with self._lock:
-            if not isinstance(self.provider, AIScenarioProvider):
-                raise RuntimeError(
-                    "Modo IA não está ativo. Configure OPENAI_API_KEY no arquivo .env e instale requirements.txt."
-                )
+            if self.ai_provider is None:
+                raise RuntimeError(f"Modo IA indisponível: {self.ai_diagnostic}")
             ideal_enum = Methodology(target_ideal.upper()) if target_ideal else None
-            created = self.provider.generate_case(
+            created = self.ai_provider.generate_case(
                 target_ideal=ideal_enum,
                 theme_hint=theme_hint,
             )
@@ -214,9 +243,18 @@ class GameSessionStore:
             payload["created_case_id"] = created.id
             return payload
 
-    def start_game(self, case_id: str, methodology_str: str) -> Dict[str, Any]:
+    def start_game(
+        self,
+        case_id: str,
+        methodology_str: str,
+        use_static: bool = False,
+    ) -> Dict[str, Any]:
         with self._lock:
             methodology = Methodology(methodology_str.upper())
+            if use_static or self.ai_provider is None:
+                self.engine = GameEngine(provider=self.static_provider)
+            else:
+                self.engine = GameEngine(provider=self.ai_provider)
             self.engine.start_game(case_id, methodology)
             self.last_event = None
             return self._build_state_payload()
@@ -341,7 +379,7 @@ class GameSessionStore:
 
         return {
             "active": True,
-            "ai_mode": self.ai_mode,
+            "ai_mode": isinstance(self.engine.provider, AIScenarioProvider),
             "case": {
                 "id": state.case.id,
                 "name": state.case.name,
@@ -403,7 +441,10 @@ def create_handler(store: GameSessionStore):
             mime, _ = mimetypes.guess_type(str(target))
             data = target.read_bytes()
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
+            if mime and mime.startswith("text/"):
+                self.send_header("Content-Type", f"{mime}; charset=utf-8")
+            else:
+                self.send_header("Content-Type", mime or "application/octet-stream")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -428,7 +469,11 @@ def create_handler(store: GameSessionStore):
                     )
                     self._send_json(payload)
                 elif path == "/api/start":
-                    payload = store.start_game(body["case_id"], body["methodology"])
+                    payload = store.start_game(
+                        body["case_id"],
+                        body["methodology"],
+                        use_static=bool(body.get("use_static", False)),
+                    )
                     self._send_json(payload)
                 elif path == "/api/decide":
                     payload = store.submit_decision(body["option_id"])
@@ -448,19 +493,15 @@ def run_server(host: str = "127.0.0.1", port: int = 8000, open_browser: bool = T
     store = GameSessionStore()
     server = ThreadingHTTPServer((host, port), create_handler(store))
     url = f"http://{host}:{port}"
-    mode_label = (
-        f"IA LANGGRAPH ATIVA (modelo: {getattr(store.provider, 'model_name', 'gpt-4o-mini')})"
-        if store.ai_mode
-        else "MODO OFFLINE (configure OPENAI_API_KEY no .env para ativar IA LangGraph)"
-    )
-    print("=" * 76)
-    print("  SCRUM vs. WATERFALL — INTERFACE PIXEL 2D + LANGGRAPH")
-    print("=" * 76)
-    print(f"  Modo do Motor : {mode_label}")
+    print("=" * 78)
+    print("  RED DEADLINE RESOLUTION — CASCATA vs. SPRINT (PIXEL 2D + LANGGRAPH)")
+    print("=" * 78)
+    print(f"  Python em uso : {sys.executable}")
+    print(f"  Status da IA  : {store.ai_diagnostic}")
     print(f"  Servidor ativo: {url}")
     print("  VS Code       : Ctrl+Shift+P -> 'Browser: Open Integrated Browser'")
     print("  Encerrar      : Ctrl+C neste terminal")
-    print("=" * 76)
+    print("=" * 78)
     if open_browser and not os.environ.get("NO_BROWSER"):
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:

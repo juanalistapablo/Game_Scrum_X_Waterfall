@@ -1,15 +1,10 @@
-/* Controlador da Interface Pixel 2D + LangGraph AI — Scrum vs. Waterfall
- *
- * Jornada de páginas:
- *   1. #screen-title       -> Tela inicial (escritório pixelado + botão Iniciar o Jogo)
- *   2. #screen-briefing    -> Cliente/Stakeholder apresenta o case gerado pela IA + Aceitar Projeto
- *   3. #screen-methodology -> Escolha dedicada entre SCRUM ou WATERFALL
- *   4. #screen-game        -> Mapa Antes (Scrum Board/Cascata) -> Decisão Limpa -> Mapa Após
- *   5. #screen-end         -> Relatório Final / Debriefing
- */
+/* Controlador da Interface Pixel 2D + LangGraph AI — Red Deadline Resolution */
 
 const appState = {
   cases: [],
+  fixedCases: [],
+  fixedIndex: 0,
+  usingFixedCase: false,
   config: null,
   aiMode: false,
   aiModel: null,
@@ -18,6 +13,11 @@ const appState = {
   game: null,
   phase: "map_before",
 };
+
+const STAKEHOLDER_FRAMES = [
+  "assets/stakeholder-1.png",
+  "assets/stakeholder-2.png",
+];
 
 const CHARACTER_APPEARANCE = {
   stakeholder:   { shirt: "#1e293b", trim: "#dc2626", hair: "#334155", skin: "#e0ac69", glasses: true },
@@ -74,6 +74,10 @@ async function apiPost(path, body) {
 }
 
 function switchScreen(id) {
+  // Pausa o loop do stakeholder quando sai da tela de briefing
+  if (id !== "screen-briefing" && typeof window.stopSpriteLoop === "function") {
+    window.stopSpriteLoop(document.getElementById("stakeholder-slot"));
+  }
   document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
   document.getElementById(id).classList.add("active");
 }
@@ -114,7 +118,6 @@ function renderPixelCharacterSVG(charId, mood = "neutral", mini = false) {
     `
     : "";
 
-  // Gravata especial para o Cliente/Stakeholder
   const chestDetail = charId === "stakeholder"
     ? `<rect x="7" y="12" width="2" height="4" fill="${st.trim}"/>
        <rect x="6" y="12" width="1" height="2" fill="#f8fafc"/>
@@ -176,19 +179,19 @@ function renderWaterfallViz(currentStageIdx, rollbackFromIdx = null, rollbackToI
     const a = steps[i];
     const b = steps[i + 1];
     const done = i < currentStageIdx;
-    const stroke = done ? "#38bdf8" : "#4e6291";
+    const stroke = done ? "#e5be73" : "#5c431c";
     downArrows += `
       <path d="M ${a.x + w} ${a.y + 15} H ${b.x + w / 2} V ${b.y - 4}"
             fill="none" stroke="${stroke}" stroke-width="3" marker-end="url(#px-arrow)" />
     `;
   }
 
-  let dottedFeedback = `<line x1="190" y1="246" x2="812" y2="246" stroke="#3b4b72" stroke-width="2" stroke-dasharray="6 4"/>`;
+  let dottedFeedback = `<line x1="190" y1="246" x2="812" y2="246" stroke="#5c431c" stroke-width="2" stroke-dasharray="6 4"/>`;
   for (let i = 0; i < steps.length - 1; i++) {
     const s = steps[i];
     dottedFeedback += `
       <line x1="${s.x + w / 2}" y1="246" x2="${s.x + w / 2}" y2="${s.y + h + 4}"
-            stroke="#3b4b72" stroke-width="2" stroke-dasharray="6 4" />
+            stroke="#5c431c" stroke-width="2" stroke-dasharray="6 4" />
     `;
   }
 
@@ -203,8 +206,8 @@ function renderWaterfallViz(currentStageIdx, rollbackFromIdx = null, rollbackToI
     rollbackOverlay = `
       <path class="wf-rollback-path"
             d="M ${xFrom} ${yFrom} V 252 H ${xTo} V ${yTo}"
-            fill="none" stroke="#ef4444" stroke-width="4" marker-end="url(#px-arrow-red)" />
-      <rect x="${(xFrom + xTo) / 2 - 140}" y="238" width="280" height="22" fill="#5c1212" stroke="#ef4444" stroke-width="2"/>
+            fill="none" stroke="#dc2626" stroke-width="4" marker-end="url(#px-arrow-red)" />
+      <rect x="${(xFrom + xTo) / 2 - 140}" y="238" width="280" height="22" fill="#4a0d0d" stroke="#dc2626" stroke-width="2"/>
       <text x="${(xFrom + xTo) / 2}" y="253" text-anchor="middle" fill="#fecaca" font-family="Courier New, monospace" font-size="12" font-weight="700">
         ! ERRO: VOLTA P/ ${steps[rollbackToIdx].label} !
       </text>
@@ -213,21 +216,21 @@ function renderWaterfallViz(currentStageIdx, rollbackFromIdx = null, rollbackToI
 
   let boxes = "";
   steps.forEach((s, idx) => {
-    let fill = "#1e3a8a";
-    let stroke = "#3b82f6";
+    let fill = "#221a15";
+    let stroke = "#8c672b";
     if (idx < currentStageIdx) {
-      fill = "#0369a1";
-      stroke = "#38bdf8";
+      fill = "#3a2a14";
+      stroke = "#c89d54";
     }
     if (idx === activeIdx) {
-      fill = isRollback ? "#991b1b" : "#2563eb";
-      stroke = isRollback ? "#f87171" : "#facc15";
+      fill = isRollback ? "#7f1d1d" : "#b91c1c";
+      stroke = isRollback ? "#f87171" : "#e5be73";
     }
     boxes += `
       <g>
-        <rect x="${s.x + 4}" y="${s.y + 4}" width="${w}" height="${h}" fill="#090d16"/>
+        <rect x="${s.x + 4}" y="${s.y + 4}" width="${w}" height="${h}" fill="#050403"/>
         <rect x="${s.x}" y="${s.y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${idx === activeIdx ? 4 : 2}"/>
-        <text x="${s.x + w / 2}" y="${s.y + 19}" text-anchor="middle" fill="#f8fafc" font-family="Courier New, monospace" font-size="12" font-weight="700">${s.label}</text>
+        <text x="${s.x + w / 2}" y="${s.y + 19}" text-anchor="middle" fill="#f3eadb" font-family="Courier New, monospace" font-size="12" font-weight="700">${s.label}</text>
       </g>
     `;
   });
@@ -240,20 +243,20 @@ function renderWaterfallViz(currentStageIdx, rollbackFromIdx = null, rollbackToI
     <svg class="viz-svg" viewBox="0 0 980 266" shape-rendering="crispEdges">
       <defs>
         <marker id="px-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#e5be73" />
         </marker>
         <marker id="px-arrow-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" />
         </marker>
       </defs>
 
-      <line x1="10" y1="90" x2="970" y2="90" stroke="#4e6291" stroke-width="2" stroke-dasharray="8 6"/>
-      <line x1="10" y1="166" x2="970" y2="166" stroke="#4e6291" stroke-width="2" stroke-dasharray="8 6"/>
+      <line x1="10" y1="90" x2="970" y2="90" stroke="#5c431c" stroke-width="2" stroke-dasharray="8 6"/>
+      <line x1="10" y1="166" x2="970" y2="166" stroke="#5c431c" stroke-width="2" stroke-dasharray="8 6"/>
 
-      <text x="14" y="80" fill="#a6b7d6" font-family="Courier New, monospace" font-size="13" font-weight="700">O QUÊ</text>
-      <text x="14" y="156" fill="#a6b7d6" font-family="Courier New, monospace" font-size="13" font-weight="700">COMO</text>
-      <text x="14" y="220" fill="#a6b7d6" font-family="Courier New, monospace" font-size="11" font-weight="700">SOFTWARE EM</text>
-      <text x="14" y="234" fill="#a6b7d6" font-family="Courier New, monospace" font-size="11" font-weight="700">PRODUÇÃO</text>
+      <text x="14" y="80" fill="#b8a790" font-family="Courier New, monospace" font-size="13" font-weight="700">O QUÊ</text>
+      <text x="14" y="156" fill="#b8a790" font-family="Courier New, monospace" font-size="13" font-weight="700">COMO</text>
+      <text x="14" y="220" fill="#b8a790" font-family="Courier New, monospace" font-size="11" font-weight="700">SOFTWARE EM</text>
+      <text x="14" y="234" fill="#b8a790" font-family="Courier New, monospace" font-size="11" font-weight="700">PRODUÇÃO</text>
 
       ${dottedFeedback}
       ${downArrows}
@@ -261,8 +264,8 @@ function renderWaterfallViz(currentStageIdx, rollbackFromIdx = null, rollbackToI
       ${rollbackOverlay}
 
       <g class="wf-token" style="transform: translate(${tokenX}px, ${tokenY}px);">
-        <rect x="-10" y="-10" width="20" height="20" fill="${isRollback ? "#ef4444" : "#facc15"}" stroke="#090d16" stroke-width="3"/>
-        <text x="0" y="5" text-anchor="middle" fill="#090d16" font-family="Courier New, monospace" font-size="13" font-weight="900">${isRollback ? "!" : "★"}</text>
+        <rect x="-10" y="-10" width="20" height="20" fill="${isRollback ? "#dc2626" : "#e5be73"}" stroke="#050403" stroke-width="3"/>
+        <text x="0" y="5" text-anchor="middle" fill="#050403" font-family="Courier New, monospace" font-size="13" font-weight="900">${isRollback ? "!" : "★"}</text>
       </g>
     </svg>
   `;
@@ -272,6 +275,8 @@ function renderWaterfallViz(currentStageIdx, rollbackFromIdx = null, rollbackToI
 async function initApp() {
   const data = await apiGet("/api/cases");
   appState.cases = data.cases;
+  appState.fixedCases = data.cases.filter((c) => !c.is_ai_generated);
+  if (!appState.fixedCases.length) appState.fixedCases = data.cases;
   appState.config = data.config;
   appState.aiMode = Boolean(data.ai_mode);
   appState.aiModel = data.ai_model;
@@ -281,17 +286,21 @@ async function initApp() {
     aiBadge.textContent = `★ IA LANGGRAPH ATIVA (${appState.aiModel || "OpenAI"})`;
     aiBadge.className = "ai-badge online";
   } else {
-    aiBadge.textContent = "MODO OFFLINE (SEM .env)";
+    aiBadge.textContent = "MODO OFFLINE (ÁRVORE FIXA)";
     aiBadge.className = "ai-badge offline";
+    aiBadge.title = data.ai_diagnostic || "";
   }
 
-  // Botões da jornada inicial
   document.getElementById("btn-enter-game").addEventListener("click", handleEnterGame);
+  document.getElementById("btn-play-fixed").addEventListener("click", handlePlayFixedCase);
+  document.getElementById("btn-switch-fixed").addEventListener("click", handleSwitchFixedCase);
   document.getElementById("btn-briefing-back").addEventListener("click", () => switchScreen("screen-title"));
   document.getElementById("btn-accept-project").addEventListener("click", openMethodologyScreen);
-  document.getElementById("btn-method-back").addEventListener("click", () => switchScreen("screen-briefing"));
+  document.getElementById("btn-method-back").addEventListener("click", () => {
+    renderBriefingScreen(appState.currentCase);
+    switchScreen("screen-briefing");
+  });
 
-  // Seleção de metodologia (Página 3)
   document.querySelectorAll(".method-card").forEach((btn) => {
     btn.addEventListener("click", () => {
       appState.selectedMethod = btn.dataset.method;
@@ -301,7 +310,6 @@ async function initApp() {
     });
   });
 
-  // Botões do jogo
   document.getElementById("btn-start-game").addEventListener("click", startGame);
   document.getElementById("btn-back-home").addEventListener("click", () => switchScreen("screen-title"));
   document.getElementById("btn-play-again").addEventListener("click", () => switchScreen("screen-title"));
@@ -314,6 +322,7 @@ async function initApp() {
 async function handleEnterGame() {
   try {
     let chosenCase = null;
+    appState.usingFixedCase = false;
 
     if (appState.aiMode) {
       setLoading(
@@ -325,9 +334,8 @@ async function handleEnterGame() {
       appState.cases = data.cases;
       chosenCase = data.cases.find((c) => c.id === data.created_case_id) || data.cases[data.cases.length - 1];
     } else {
-      // Fallback offline: sorteia um dos cases disponíveis
-      const idx = Math.floor(Math.random() * appState.cases.length);
-      chosenCase = appState.cases[idx];
+      appState.usingFixedCase = true;
+      chosenCase = appState.fixedCases[appState.fixedIndex % appState.fixedCases.length];
     }
 
     appState.currentCase = chosenCase;
@@ -335,25 +343,54 @@ async function handleEnterGame() {
     renderBriefingScreen(chosenCase);
     switchScreen("screen-briefing");
   } catch (err) {
-    alert(`Erro ao gerar o projeto inicial: ${err.message}`);
+    alert(`A IA não respondeu (${err.message}). Carregando um case fixo para você continuar jogando.`);
+    handlePlayFixedCase();
   } finally {
     setLoading(false);
   }
 }
 
+function handlePlayFixedCase() {
+  if (!appState.fixedCases.length) return;
+  appState.usingFixedCase = true;
+  const chosenCase = appState.fixedCases[appState.fixedIndex % appState.fixedCases.length];
+  appState.currentCase = chosenCase;
+  appState.selectedMethod = null;
+  renderBriefingScreen(chosenCase);
+  switchScreen("screen-briefing");
+}
+
+function handleSwitchFixedCase() {
+  if (!appState.fixedCases.length) return;
+  appState.fixedIndex = (appState.fixedIndex + 1) % appState.fixedCases.length;
+  handlePlayFixedCase();
+}
+
 function renderBriefingScreen(c) {
-  document.getElementById("stakeholder-slot").innerHTML = renderPixelCharacterSVG("stakeholder", "neutral", false);
-  document.getElementById("briefing-ai-tag").textContent = appState.aiMode
-    ? "★ CASE GERADO AUTOMATICAMENTE PELA IA"
-    : "★ CONTRATO DE PROJETO";
+  if (!c) return;
+
+  // Inicia o loop de 2 frames do Stakeholder sobre o fundo do escritório
+  const slot = document.getElementById("stakeholder-slot");
+  if (typeof window.startSpriteLoop === "function") {
+    window.startSpriteLoop(slot, STAKEHOLDER_FRAMES, 680, "Roberto Viana — Stakeholder");
+  } else {
+    slot.innerHTML = renderPixelCharacterSVG("stakeholder", "neutral", false);
+  }
+
+  const switchBtn = document.getElementById("btn-switch-fixed");
+  switchBtn.classList.toggle("hidden", !appState.usingFixedCase || appState.fixedCases.length < 2);
+
+  document.getElementById("briefing-ai-tag").textContent =
+    !appState.usingFixedCase && appState.aiMode
+      ? "★ CASE GERADO PELA IA"
+      : "â˜… CASE FIXO CLÃSSICO";
   document.getElementById("briefing-case-name").textContent = c.name;
   document.getElementById("briefing-case-sub").textContent = c.subtitle;
   document.getElementById("briefing-budget").textContent = fmtMoney(c.initial_metrics.budget);
   document.getElementById("briefing-deadline").textContent = `${c.initial_metrics.deadline_weeks} semanas`;
-  document.getElementById("briefing-description").textContent = c.description;
   document.getElementById("stakeholder-intro-speech").textContent =
-    `"Olá! Estamos contratando sua liderança para entregar o projeto ${c.name}. ` +
-    `Temos ${fmtMoney(c.initial_metrics.budget)} de orçamento e ${c.initial_metrics.deadline_weeks} semanas de prazo. Aceita o desafio?"`;
+    `"Olá! Estamos contratando sua liderança para tirar este projeto do papel. Analise bem o contrato abaixo antes de aceitar:"`;
+  document.getElementById("briefing-description").textContent = c.description;
 }
 
 function openMethodologyScreen() {
@@ -373,8 +410,9 @@ function openMethodologyScreen() {
 
 async function startGame() {
   if (!appState.currentCase || !appState.selectedMethod) return;
+  const runWithAI = appState.aiMode && !appState.usingFixedCase;
   try {
-    if (appState.aiMode) {
+    if (runWithAI) {
       setLoading(
         true,
         "PREPARANDO PRIMEIRA ETAPA...",
@@ -384,6 +422,7 @@ async function startGame() {
     const state = await apiPost("/api/start", {
       case_id: appState.currentCase.id,
       methodology: appState.selectedMethod,
+      use_static: appState.usingFixedCase,
     });
     appState.game = state;
     appState.phase = "map_before";
@@ -611,9 +650,10 @@ function renderAfterFeedback(ev) {
 }
 
 async function submitDecision(optionId) {
+  const runWithAI = appState.game && appState.game.ai_mode;
   try {
-    if (appState.aiMode) {
-      setLoading(true, "IA GERANDO PRÓXIMO CENÁRIO...", "Aplicando árvore de engenharia de prompt + guardrail LangGraph.");
+    if (runWithAI) {
+      setLoading(true, "IA GERANDO PRÃ“XIMO CENÃRIO...", "Aplicando Ã¡rvore de engenharia de prompt + guardrail LangGraph.");
     }
     const state = await apiPost("/api/decide", { option_id: optionId });
     appState.game = state;

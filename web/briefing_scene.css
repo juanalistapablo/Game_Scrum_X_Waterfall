@@ -1,0 +1,266 @@
+/* ==================== CENA DE BRIEFING EM TELA CHEIA (HERO + PERGAMINHO + LOOP) ==================== */
+#screen-briefing.active {
+  padding: 0 !important;
+}
+
+.briefing-stage-scene {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 680px;
+  overflow: hidden;
+  background-color: #0b0908;
+  background-image: url("assets/briefing-bg.jpg");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+}
+
+/* Barra superior encaixada exatamente na moldura dourada do topo da imagem */
+.briefing-hud-top {
+  position: absolute;
+  top: 1.1%;
+  left: 1.4%;
+  right: 1.4%;
+  height: 6.2%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  z-index: 6;
+}
+
+.briefing-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.briefing-hud-top h2 {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.68rem, 1.05vw, 0.96rem);
+  color: var(--gold-bright);
+  text-shadow: 2px 2px 0 #050403;
+}
+
+.briefing-hud-top .step-pill {
+  margin-bottom: 0;
+  font-size: 0.56rem;
+}
+
+.briefing-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.briefing-hud-actions .btn-ghost {
+  padding: 6px 12px;
+  font-size: 0.58rem;
+}
+
+/* Personagem Stakeholder em loop no canto esquerdo sobre o escritório */
+.stakeholder-actor-layer {
+  position: absolute;
+  left: 1.5%;
+  bottom: 0;
+  width: 41%;
+  height: 83%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.animated-portrait-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  image-rendering: auto;
+  filter: drop-shadow(8px 10px 14px rgba(0, 0, 0, 0.72));
+}
+
+/* Conteúdo plotado exatamente dentro do pergaminho / balão de fala à direita */
+.parchment-overlay {
+  position: absolute;
+  left: 45.2%;
+  top: 11.2%;
+  width: 51.6%;
+  height: 74.8%;
+  display: flex;
+  flex-direction: column;
+  padding: 1.2% 2.6% 1.8%;
+  color: #24160b;
+  z-index: 5;
+}
+
+/* Cabeçalho acima da linha decorativa do pergaminho */
+.parchment-head {
+  height: 13.5%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.parchment-speaker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.parchment-speaker-tag {
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  background: #24160b;
+  color: #e5be73;
+  padding: 5px 8px;
+}
+
+.parchment-speaker-name {
+  font-size: 24px;
+  font-weight: 700;
+  color: #24160b;
+}
+
+.parchment-ai-pill {
+  font-family: var(--font-pixel);
+  font-size: 0.52rem;
+  background: #7f1d1d;
+  color: #fef3c7;
+  padding: 5px 8px;
+}
+
+/* Corpo do briefing abaixo da linha decorativa do pergaminho */
+.parchment-body {
+  flex: 1;
+  margin-top: 2.8%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.parchment-case-title {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.82rem, 1.25vw, 1.12rem);
+  line-height: 1.45;
+  color: #7f1d1d;
+}
+
+.parchment-case-sub {
+  font-size: 23px;
+  color: #4a3018;
+  font-style: italic;
+}
+
+.parchment-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.parchment-metric-box {
+  background: rgba(36, 22, 11, 0.09);
+  border: 3px solid #6e4e1e;
+  padding: 8px 12px;
+}
+
+.parchment-metric-box span {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 0.52rem;
+  color: #5c3a16;
+  margin-bottom: 4px;
+}
+
+.parchment-metric-box strong {
+  font-size: 27px;
+  color: #7f1d1d;
+}
+
+.parchment-speech-text {
+  font-size: clamp(22px, 1.55vw, 27px);
+  line-height: 1.38;
+  color: #1f1309;
+}
+
+.parchment-intro-line {
+  font-size: clamp(21px, 1.45vw, 25px);
+  line-height: 1.32;
+  color: #4a3018;
+  border-left: 4px solid #7f1d1d;
+  padding-left: 12px;
+}
+
+/* Botão ACEITAR PROJETO encaixado exatamente sobre a placa vermelha metálica embaixo */
+.btn-accept-plate {
+  position: absolute;
+  left: 59.1%;
+  top: 91.1%;
+  width: 25.4%;
+  height: 7.1%;
+  z-index: 6;
+  background: transparent;
+  border: none;
+  color: #fef3c7;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.66rem, 1vw, 0.92rem);
+  letter-spacing: 0.8px;
+  text-shadow: 2px 2px 0 #1a0606;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s steps(2), background 0.12s ease;
+}
+
+.btn-accept-plate:hover {
+  background: rgba(255, 220, 150, 0.14);
+  color: #fff;
+  transform: scale(1.02);
+}
+
+.btn-accept-plate:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 960px) {
+  .briefing-stage-scene {
+    height: auto;
+    min-height: 100vh;
+    background-size: cover;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .briefing-hud-top,
+  .stakeholder-actor-layer,
+  .parchment-overlay,
+  .btn-accept-plate {
+    position: static;
+    width: 100%;
+    height: auto;
+  }
+  .stakeholder-actor-layer {
+    height: 280px;
+  }
+  .parchment-overlay {
+    background: #efe0bf;
+    border: 4px solid #6e4e1e;
+    padding: 16px;
+  }
+  .btn-accept-plate {
+    background: var(--red);
+    border: 4px solid var(--border-dark);
+    padding: 16px;
+  }
+}
